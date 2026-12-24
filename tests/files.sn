@@ -1,0 +1,61 @@
+// Images that are written and read again, a file made elsewhere, and files that are refused.
+import std.debug.assert;
+import png;
+
+def pixels_of(file: &vector u8): vector u32 { return match decode_png(file) with | ok(image) -> clone(image.pixels()) | err(_) -> []; }
+
+def error_of(file: &vector u8): string { return match decode_png(file) with | ok(_) -> "" | err(error) -> error.message(); }
+
+def gradient(alpha: u32): vector u32 {
+    let pixels: mutable vector u32 = [];
+    for y in 0..40 { for x in 0..60 { append(pixels, alpha << 24 | (x * 4) as u32 << 16 | (y * 6) as u32 << 8 | (x * y % 256) as u32); } }
+    return pixels;
+}
+
+@@test
+def an_image_is_read_as_it_was_written(): unit {
+    for alpha in [255 as u32, 90 as u32] {
+        let pixels: vector u32 = gradient(alpha);
+        let file: vector u8 = encode_png(&new_png_image(60, clone(&pixels)));
+        assert(pixels_of(&file) == pixels);
+    }
+}
+
+// Two rows of three gray pixels, one bit each: black, white, black; white, black, white.
+def small_file(): vector u8 {
+    return [
+        0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
+        0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0x02, 0x01, 0x00, 0x00, 0x00, 0x00, 0xB5, 0x0F, 0x5B,
+        0xB7, 0x00, 0x00, 0x00, 0x0C, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0x70, 0x60, 0x58, 0x00,
+        0x00, 0x01, 0x64, 0x00, 0xE1, 0x91, 0x3A, 0xDF, 0x2C, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E,
+        0x44, 0xAE, 0x42, 0x60, 0x82
+    ];
+}
+
+@@test
+def a_file_of_one_bit_a_pixel_is_read(): unit {
+    let expected: vector u32 = [0xFF000000, 0xFFFFFFFF, 0xFF000000, 0xFFFFFFFF, 0xFF000000, 0xFFFFFFFF];
+    assert(pixels_of(&small_file()) == expected);
+}
+
+@@test
+def a_damaged_file_is_refused(): unit {
+    let file: mutable vector u8 = small_file();
+    let whole: vector u8 = clone(&file);
+    for i in 8..length(whole) {
+        file[i] := whole[i] ^ 0x10;
+        assert(length(error_of(&file)) > 0);
+        file[i] := whole[i];
+    }
+    file[0] := 0;
+    assert(error_of(&file) == png_error.not_a_png().message());
+}
+
+@@test
+def a_file_cut_short_is_refused(): unit {
+    let file: mutable vector u8 = small_file();
+    while (length(file) > 0) {
+        pop(file);
+        assert(length(error_of(&file)) > 0);
+    }
+}

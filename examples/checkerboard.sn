@@ -1,0 +1,17 @@
+// Writes a checkerboard to a PNG file, reads it again, and says how large both are.
+import std.fs.write_bytes;
+import std.io.println;
+import std.text.number;
+import std.text.transform;
+import png;
+
+def main(): int {
+    let pixels: mutable vector u32 = [];
+    for y in 0..256 { for x in 0..256 { append(pixels, if ((x / 32 + y / 32) % 2 == 0) { 0xFF0E7C72 } else { 0xFFF4F6F6 }); } }
+    let file: vector u8 = encode_png(&new_png_image(256, pixels));
+    println(&concat(int_to_text(length(file)), " bytes"));
+    match decode_png(&file) with
+    | ok(image) -> { println(&concat(int_to_text(length(*image.pixels())), " pixels")); }
+    | err(error) -> { println(&error.message()); };
+    return match write_bytes("checkerboard.png", &file) with | ok(_) -> 0 | err(_) -> 1;
+}

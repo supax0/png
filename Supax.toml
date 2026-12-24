@@ -1,0 +1,16 @@
+[package]
+name = "png"
+version = "0.1.0"
+description = "Reads and writes PNG images"
+license = "MIT"
+repository = "https://github.com/supax0/png"
+
+[package.names]
+ar = "بي_إن_جي"
+
+[dependencies]
+checksum = "0.1.2"
+compression = "0.1.2"
+
+[lib]
+path = "src/png.sn"
