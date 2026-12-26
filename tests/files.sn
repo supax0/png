@@ -1,5 +1,5 @@
 // Images that are written and read again, a file made elsewhere, and files that are refused.
-import std.debug.assert;
+import std.panicking;
 import png;
 
 def pixels_of(file: &vector u8): vector u32 { return match decode_png(file) with | ok(image) -> clone(image.pixels()) | err(_) -> []; }

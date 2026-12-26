@@ -1,8 +1,8 @@
 // Writes a checkerboard to a PNG file, reads it again, and says how large both are.
 import std.fs.write_bytes;
-import std.io.println;
-import std.text.number;
-import std.text.transform;
+import std.io.stdio.println;
+import std.string.number;
+import std.slice.join;
 import png;
 
 def main(): int {
